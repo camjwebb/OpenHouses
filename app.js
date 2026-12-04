@@ -63,6 +63,12 @@
     if (!archive.files.some(function (file) { return file.id === archive.activeId; })) {
       archive.activeId = archive.files.length ? archive.files[archive.files.length - 1].id : "";
     }
+    /* always open on the newest week */
+    var newest = null;
+    archive.files.forEach(function (file) {
+      if (file.weekStart && (!newest || file.weekStart > newest.weekStart)) newest = file;
+    });
+    if (newest) archive.activeId = newest.id;
     return archive;
   }
 
