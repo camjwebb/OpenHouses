@@ -149,6 +149,20 @@
     return start || end;
   }
 
+  function shortClock(value) {
+    var match = String(value || "").trim().match(/^(\d{1,2}):(\d{2})\s*([AP]M)$/i);
+    if (!match) return String(value || "").trim();
+    var minute = match[2] === "00" ? "" : ":" + match[2];
+    return match[1] + minute + match[3].toLowerCase().charAt(0);
+  }
+
+  function shortTime(row) {
+    var start = shortClock(row.Start);
+    var end = shortClock(row.End);
+    if (start && end) return start + "\u2013" + end;
+    return start || end;
+  }
+
   function dateObject(iso) {
     var match = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (!match) return null;
@@ -206,27 +220,56 @@
     });
   }
 
+  function queryTerms(query) {
+    var text = String(query || "").trim();
+    if (!text) return [];
+    var terms = [];
+    var current = "";
+    for (var i = 0; i < text.length; i += 1) {
+      var ch = text.charAt(i);
+      if (ch === ",") {
+        var beforeDigit = /\d$/.test(current);
+        var after = text.slice(i + 1).match(/^(\d{3})(?!\d)/);
+        if (beforeDigit && after) {
+          current += ",";
+          continue;
+        }
+        if (current.trim()) terms.push(current.trim());
+        current = "";
+      } else {
+        current += ch;
+      }
+    }
+    if (current.trim()) terms.push(current.trim());
+    return terms;
+  }
+
   function highlight(text, query) {
     var raw = String(text);
-    var q = query.trim();
-    if (!q) return escapeHtml(raw);
-    if (raw.toLowerCase().indexOf(q.toLowerCase()) === -1) {
-      var digitsQ = q.replace(/\D/g, "");
-      var digitsRaw = raw.replace(/\D/g, "");
-      if (digitsQ.length >= 3 && digitsRaw.indexOf(digitsQ) !== -1) return "<mark>" + escapeHtml(raw) + "</mark>";
-      return escapeHtml(raw);
-    }
-    var re = new RegExp(escapeRegExp(q), "ig");
+    var terms = queryTerms(query).filter(function (term) { return priceFloor(term) == null; });
+    if (!terms.length) return escapeHtml(raw);
+    var pattern = terms.map(function (term) { return escapeRegExp(term.replace(/,/g, "")); }).join("|");
+    var re = new RegExp(pattern, "ig");
     var out = "";
     var last = 0;
     var match;
+    var hay = raw.toLowerCase();
+    var hit = false;
     while ((match = re.exec(raw))) {
+      hit = true;
       out += escapeHtml(raw.slice(last, match.index));
       out += "<mark>" + escapeHtml(match[0]) + "</mark>";
       last = match.index + match[0].length;
       if (!match[0].length) break;
     }
-    return out + escapeHtml(raw.slice(last));
+    if (hit) return out + escapeHtml(raw.slice(last));
+    var digitsRaw = raw.replace(/\D/g, "");
+    var digitHit = terms.some(function (term) {
+      var digitsQ = term.replace(/\D/g, "");
+      return digitsQ.length >= 3 && digitsRaw.indexOf(digitsQ) !== -1 && hay.indexOf(term.toLowerCase().replace(/,/g, "")) === -1;
+    });
+    if (digitHit) return "<mark>" + escapeHtml(raw) + "</mark>";
+    return escapeHtml(raw);
   }
 
   var priceFloorCache = { key: "", value: null };
@@ -256,14 +299,9 @@
     return value;
   }
 
-  function matches(row) {
-    var q = state.query.trim().toLowerCase().replace(/,/g, "");
+  function textMatches(row, term) {
+    var q = term.toLowerCase().replace(/,/g, "");
     if (!q) return true;
-    var floor = priceFloor(state.query);
-    if (floor != null) {
-      var price = rowPrice(row);
-      return price != null && price >= floor;
-    }
     var parts = [
       officerName(row), row.Date, dateHeading(row.Date), timeLabel(row), row.Realtor, shortRealtor(row.Realtor), row["Co-Agent"],
       row.Phone, formatPhone(row.Phone), row.VIP, row.Relationship, row.MLS, row.Price, formatPrice(row.Price),
@@ -273,6 +311,19 @@
     if (hay.indexOf(q) !== -1) return true;
     var digitsQ = q.replace(/\D/g, "");
     return digitsQ.length >= 3 && hay.replace(/\D/g, "").indexOf(digitsQ) !== -1;
+  }
+
+  function matches(row) {
+    var terms = queryTerms(state.query);
+    if (!terms.length) return true;
+    return terms.every(function (term) {
+      var floor = priceFloor(term);
+      if (floor != null) {
+        var price = rowPrice(row);
+        return price != null && price >= floor;
+      }
+      return textMatches(row, term);
+    });
   }
 
   function inOfficer(row) {
@@ -431,16 +482,20 @@
     return text;
   }
 
-  function linkHtml(url, inner, label) {
+  function linkHtml(url, inner, label, className) {
     if (!url) return inner;
     var title = label ? ' title="' + escapeHtml(label) + '"' : "";
-    return '<a href="' + escapeHtml(url) + '"' + title + ' target="_blank" rel="noopener noreferrer">' + inner + "</a>";
+    var cls = className ? ' class="' + className + '"' : "";
+    return '<a href="' + escapeHtml(url) + '"' + cls + title + ' target="_blank" rel="noopener noreferrer">' + inner + "</a>";
   }
 
   function cellHtml(column, row) {
     var text = displayValue(column, row);
     if (!text) return '<span class="empty-cell">—</span>';
     var inner = highlight(text, state.query);
+    if (column === "Time" && window.matchMedia("(max-width: 860px)").matches) {
+      return highlight(shortTime(row), state.query);
+    }
     if (column === "Phone") return '<span class="phone">' + inner + "</span>";
     if (column === "Address") return '<span class="address">' + inner + "</span>";
     if (column === "Realtor") {
@@ -450,6 +505,7 @@
       if (!url && label) return '<span title="' + escapeHtml(label) + '">' + inner + "</span>";
       return linkHtml(url, inner, label);
     }
+    if (column === "City") return linkHtml(safeUrl(row["Listing Link"]), inner, "Open listing", "listing-link");
     if (column === "MLS") return linkHtml(safeUrl(row["Listing Link"]), inner, "Open listing");
     if (column === "Co-Agent") return linkHtml(safeUrl(row["Co-Agent Link"]), inner, "");
     if (column === "VIP") {
@@ -594,7 +650,19 @@
       return;
     }
 
+    var phoneLayout = window.matchMedia("(max-width: 860px)").matches;
     var columns = columnsFor(file.rows || []);
+    if (phoneLayout) {
+      var hiddenOnPhone = {
+        "Loan Officer": true,
+        Address: true,
+        MLS: true,
+        Class: true,
+        VIP: true,
+        Relationship: true
+      };
+      columns = columns.filter(function (column) { return !hiddenOnPhone[column]; });
+    }
     var groups = [];
     var current = null;
     rows.forEach(function (row) {
@@ -607,7 +675,8 @@
     });
 
     var head = columns.map(function (column) {
-      return '<th class="' + colClass(column) + '">' + escapeHtml(column) + "</th>";
+      var tip = phoneLayout ? ' title="' + escapeHtml(column) + '"' : "";
+      return '<th class="' + colClass(column) + '"' + tip + ">" + escapeHtml(column) + "</th>";
     }).join("");
     var body = groups.map(function (group) {
       var day = '<tr class="day"><th colspan="' + columns.length + '">' + escapeHtml(dateHeading(group.key)) + ' <span class="day-count">' + group.rows.length + '<span class="sr-only"> open houses</span></span></th></tr>';
@@ -615,14 +684,16 @@
         var other = String(row.Class || "").trim().toLowerCase();
         other = other !== "" && other !== "res";
         var cells = columns.map(function (column) {
-          var empty = displayValue(column, row) === "";
-          return '<td class="' + colClass(column) + (empty ? " is-empty" : "") + '" data-label="' + escapeHtml(column) + '"><span>' + cellHtml(column, row) + "</span></td>";
+          var label = displayValue(column, row);
+          var empty = label === "";
+          var title = phoneLayout && label ? ' title="' + escapeHtml(label) + '"' : "";
+          return '<td class="' + colClass(column) + (empty ? " is-empty" : "") + '"' + title + ' data-label="' + escapeHtml(column) + '"><span>' + cellHtml(column, row) + "</span></td>";
         }).join("");
         return '<tr class="house' + (other ? " is-other" : "") + '">' + cells + "</tr>";
       }).join("");
       return day + lines;
     }).join("");
-    var widths = columnWidths(columns, file.rows || []);
+    var widths = phoneLayout ? null : columnWidths(columns, file.rows || []);
     var cols = "<colgroup>" + columns.map(function (column) {
       var size = widths && widths[column] ? ' style="width:' + widths[column] + 'px"' : "";
       return '<col class="' + colClass(column) + '"' + size + ">";
@@ -830,5 +901,9 @@
   render();
   if (document.fonts && document.fonts.status !== "loaded") {
     document.fonts.ready.then(function () { render(); });
+  }
+  var phoneLayoutQuery = window.matchMedia("(max-width: 860px)");
+  if (phoneLayoutQuery.addEventListener) {
+    phoneLayoutQuery.addEventListener("change", function () { render(); });
   }
 })();

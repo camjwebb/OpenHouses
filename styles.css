@@ -401,6 +401,13 @@ a {
   text-underline-offset: 2px;
 }
 
+a.listing-link {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+  pointer-events: none;
+}
+
 .empty-cell { color: #9bb4c2; }
 
 .pill {
@@ -559,54 +566,103 @@ mark {
     max-height: min(360px, 50vh);
   }
 
-  .table-wrap { overflow: visible; border: 0; background: transparent; box-shadow: none; }
-  table { min-width: 0; table-layout: auto; }
-  col { width: auto !important; }
-  thead { display: none; }
-  table,
-  tbody,
-  tr,
-  td,
-  th { display: block; width: auto; }
-  tr.house {
-    margin: 0 0 12px;
-    padding: 8px 0;
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 16px;
+  .table-wrap {
+    overflow: hidden;
+    border-radius: 12px;
   }
-  tr.day { margin: 8px 0 0; background: transparent; }
-  tr.day th {
-    padding: 16px 2px 6px;
-    background: transparent;
+
+  table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 0;
+    font-size: 0.68rem;
   }
+
+  @media (max-width: 360px) {
+    table { font-size: 0.58rem; }
+  }
+
+  col.col-officer,
+  col.col-address,
+  col.col-mls,
+  col.col-class,
+  col.col-vip,
+  col.col-relationship { width: 0 !important; }
+
+  col.col-time { width: 22% !important; }
+  col.col-realtor { width: 13% !important; }
+  col.col-phone { width: 25% !important; }
+  col.col-price { width: 20% !important; }
+  col.col-city { width: 13% !important; }
+  col.col-coagent { width: 7% !important; }
+
+  thead { display: table-header-group; }
+
+  thead th {
+    top: 0;
+    padding: 8px 2px;
+    font-size: 0.58rem;
+    letter-spacing: 0;
+  }
+
+  th,
   td {
-    display: grid;
-    grid-template-columns: 6.6rem minmax(0, 1fr);
-    gap: 8px;
-    align-items: start;
-    padding: 8px 14px;
-    border-bottom: 0;
-    text-align: left;
-    white-space: normal;
+    display: table-cell;
+    width: auto;
+    padding: 7px 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
   }
-  .phone { white-space: normal; }
-  td a {
-    overflow-wrap: anywhere;
-    padding: 2px 0;
-  }
+
   td.col-officer,
-  td.col-time,
-  td.col-realtor { white-space: normal; }
-  td > span { min-width: 0; }
-  td::before {
-    content: attr(data-label);
-    color: var(--muted);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+  th.col-officer,
+  td.col-address,
+  th.col-address,
+  td.col-mls,
+  th.col-mls,
+  td.col-class,
+  th.col-class,
+  td.col-vip,
+  th.col-vip,
+  td.col-relationship,
+  th.col-relationship { display: none; }
+
+  tr.house {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
   }
-  td.is-empty { display: none; }
-  td.col-price { text-align: left; }
+
+  tr.day th {
+    display: table-cell;
+    padding: 14px 4px 4px;
+    overflow: visible;
+    font-size: 0.95rem;
+    white-space: normal;
+    background: var(--mist);
+  }
+
+  td > span,
+  td a,
+  .phone {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+
+  a.listing-link {
+    color: var(--blue-deep);
+    font-weight: 700;
+    pointer-events: auto;
+    text-decoration: underline;
+  }
+
+  td.col-price { text-align: right; }
 }
