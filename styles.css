@@ -680,3 +680,59 @@ mark {
 
   td.col-price { text-align: right; }
 }
+
+/* Realtors view (Cameron Webb only) */
+.roster td a.phone,
+.roster td a[href^="mailto:"] { color: var(--blue-deep); text-decoration: none; }
+.roster td a.phone:hover,
+.roster td a[href^="mailto:"]:hover { text-decoration: underline; }
+.roster table { table-layout: fixed; width: 100%; }
+.roster .col-realtor { width: 16%; }
+.roster .col-rphone { width: 12%; }
+.roster .col-email { width: 24%; }
+.roster .col-relationship { width: 13%; }
+.roster .col-vip { width: 7%; }
+.roster .col-oh { width: 14%; }
+.roster .col-ure { width: 14%; }
+.roster td.col-oh { text-align: center; }
+.roster td > span,
+.roster td a,
+.roster .pill { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  .roster thead { display: none; }
+  .roster table, .roster tbody { display: block; width: 100%; }
+  .roster tr.day { display: block; }
+  .roster tr.day th { display: block; }
+  .roster tr.realtor-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "name phone"
+      "email email"
+      "rel vip"
+      "oh ure";
+    gap: 3px 10px;
+    padding: 9px 8px;
+    border-bottom: 1px solid #dbe7ee;
+  }
+  .roster tr.realtor-row td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    overflow: visible;
+    white-space: normal;
+  }
+  .roster tr.realtor-row td.col-realtor { grid-area: name; font-weight: 700; }
+  .roster tr.realtor-row td.col-rphone { grid-area: phone; }
+  .roster tr.realtor-row td.col-email { grid-area: email; }
+  .roster tr.realtor-row td.col-relationship { grid-area: rel; }
+    .roster tr.realtor-row td.col-vip { grid-area: vip; }
+  .roster tr.realtor-row td.col-oh { grid-area: oh; text-align: left; }
+  .roster tr.realtor-row td.col-ure { grid-area: ure; }
+  .roster tr.realtor-row td.col-vip::before { content: "VIP "; color: #5b7a8c; font-size: 0.7rem; }
+  .roster tr.realtor-row td.col-oh::before { content: "Open houses this week: "; color: #5b7a8c; font-size: 0.7rem; }
+  .roster .pill { padding: 1px 6px; font-size: 0.7rem; }
+}

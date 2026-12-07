@@ -445,10 +445,168 @@
     officerSelect.value = state.officer;
   }
 
+  /* ---- Realtors view (Loan Officer "Cameron Webb" only) ---- */
+  var REALTORS = "realtors";
+  var rosterCache = {};
+
+  function csvFileNameFor(file) {
+    var start = dateObject(file && file.weekStart);
+    var end = dateObject(file && file.weekEnd);
+    if (!start || !end) return "";
+    var sm = start.toLocaleDateString("en-US", { month: "short" });
+    var em = end.toLocaleDateString("en-US", { month: "short" });
+    return "OpenHouses" + sm + start.getDate() + "to" + (sm === em ? "" : em) + end.getDate() + ".csv";
+  }
+
+  function rosterPathFor(file) {
+    var name = csvFileNameFor(file);
+    return name ? "data/" + name.replace(/\.csv$/, "Roster.csv") : "";
+  }
+
+  function parseCsv(text) {
+    var rows = [];
+    var row = [];
+    var field = "";
+    var quoted = false;
+    var i = 0;
+    text = String(text || "").replace(/^\uFEFF/, "");
+    for (; i < text.length; i += 1) {
+      var ch = text.charAt(i);
+      if (quoted) {
+        if (ch === '"') {
+          if (text.charAt(i + 1) === '"') { field += '"'; i += 1; }
+          else quoted = false;
+        } else field += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === ",") { row.push(field); field = ""; }
+      else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && text.charAt(i + 1) === "\n") i += 1;
+        row.push(field); field = "";
+        rows.push(row); row = [];
+      } else field += ch;
+    }
+    if (field !== "" || row.length) { row.push(field); rows.push(row); }
+    if (!rows.length) return [];
+    var header = rows[0].map(function (h) { return h.trim(); });
+    return rows.slice(1).filter(function (r) {
+      return r.some(function (v) { return String(v).trim() !== ""; });
+    }).map(function (r) {
+      var o = {};
+      header.forEach(function (h, index) { o[h] = (r[index] || "").trim(); });
+      return o;
+    });
+  }
+
+  function loadRoster(file) {
+    var path = rosterPathFor(file);
+    if (!path) return;
+    if (rosterCache[path]) return;
+    rosterCache[path] = { status: "loading", rows: [] };
+    fetch(path, { cache: "no-cache" }).then(function (response) {
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.text();
+    }).then(function (text) {
+      if (/^\s*</.test(text)) throw new Error("not a csv");
+      rosterCache[path] = { status: "ok", rows: parseCsv(text) };
+    }).catch(function () {
+      rosterCache[path] = { status: "missing", rows: [] };
+    }).then(function () {
+      if (state.day === REALTORS) render();
+    });
+  }
+
+  function cameronScope(file) {
+    if (!file) return false;
+    if (state.officer === "Cameron Webb") return true;
+    if (state.officer !== "all") return false;
+    var rows = file.rows || [];
+    return rows.length > 0 && rows.every(function (row) { return officerName(row) === "Cameron Webb"; });
+  }
+
+  function realtorsActive(file) {
+    return state.day === REALTORS && cameronScope(file);
+  }
+
+  function rosterSearchText(row) {
+    return [row.Realtor, row.Phone, formatPhone(row.Phone), row.Email, row.Relationship, row.VIP, row["Open Houses This Week"]]
+      .join(" \n ").toLowerCase().replace(/,/g, "");
+  }
+
+  function rosterMatches(row) {
+    var terms = queryTerms(state.query);
+    if (!terms.length) return true;
+    var hay = rosterSearchText(row);
+    var digits = hay.replace(/\D/g, "");
+    return terms.every(function (term) {
+      var q = term.toLowerCase().replace(/,/g, "");
+      if (hay.indexOf(q) !== -1) return true;
+      var dq = q.replace(/\D/g, "");
+      return dq.length >= 3 && digits.indexOf(dq) !== -1;
+    });
+  }
+
+  function renderRealtors(file) {
+    var path = rosterPathFor(file);
+    var entry = rosterCache[path];
+    document.title = (file.weekLabel || "Open houses") + " · Realtors";
+    if (!entry || entry.status === "loading") {
+      countEl.textContent = "";
+      resultsEl.innerHTML = '<div class="empty"><h2>Loading realtors…</h2></div>';
+      return;
+    }
+    if (entry.status === "missing" || !path) {
+      countEl.textContent = "";
+      resultsEl.innerHTML = '<div class="empty"><h2>No roster for this week</h2></div>';
+      return;
+    }
+    var all = entry.rows.filter(function (row) { return String(row["Loan Officer"] || "").trim() === "Cameron Webb"; });
+    var rows = all.filter(rosterMatches);
+    var noun = rows.length === 1 ? "realtor" : "realtors";
+    countEl.textContent = (state.query.trim() ? rows.length + " of " + all.length : rows.length + " " + noun) + (file.weekLabel ? " · " + file.weekLabel : "");
+    if (!rows.length) {
+      resultsEl.innerHTML = '<div class="empty"><h2>' + (all.length ? "No matches" : "No roster for this week") + "</h2>" +
+        (all.length ? "<p>Nothing in the roster contains that search.</p>" : "") + "</div>";
+      return;
+    }
+    var cols = [
+      ["Realtor", "col-realtor"],
+      ["Phone", "col-rphone"],
+      ["Email", "col-email"],
+      ["Relationship", "col-relationship"],
+      ["VIP", "col-vip"],
+      ["Open Houses This Week", "col-oh"],
+      ["UtahRealEstate", "col-ure"]
+    ];
+    var head = cols.map(function (c) { return '<th class="' + c[1] + '">' + escapeHtml(c[0]) + "</th>"; }).join("");
+    var body = rows.map(function (row) {
+      var name = String(row.Realtor || "").trim();
+      var phone = formatPhone(row.Phone);
+      var digits = String(row.Phone || "").replace(/\D/g, "");
+      var email = String(row.Email || "").trim();
+      var rel = String(row.Relationship || "").trim();
+      var vip = String(row.VIP || "").trim();
+      var oh = String(row["Open Houses This Week"] || "0").trim();
+      var url = safeUrl(row["Realtor Link"]);
+      var cells = [
+        '<td class="col-realtor"><span>' + (name ? highlight(name, state.query) : '<span class="empty-cell">—</span>') + "</span></td>",
+        '<td class="col-rphone"><span>' + (digits ? '<a class="phone" href="tel:' + escapeHtml(digits) + '">' + highlight(phone, state.query) + "</a>" : '<span class="empty-cell">—</span>') + "</span></td>",
+        '<td class="col-email"><span>' + (email ? '<a href="mailto:' + escapeHtml(email) + '">' + highlight(email, state.query) + "</a>" : '<span class="empty-cell">—</span>') + "</span></td>",
+        '<td class="col-relationship" data-label="Relationship"><span>' + (rel ? '<span class="pill ' + (/core/i.test(rel) ? "pill-core" : "pill-target") + '">' + highlight(escapeHtml(rel), state.query) + "</span>" : '<span class="empty-cell">—</span>') + "</span></td>",
+        '<td class="col-vip" data-label="VIP"><span>' + (vip ? '<span class="pill ' + (vip.toLowerCase() === "yes" ? "pill-yes" : "pill-no") + '">' + escapeHtml(vip) + "</span>" : '<span class="empty-cell">—</span>') + "</span></td>",
+        '<td class="col-oh"><span>' + escapeHtml(oh) + "</span></td>",
+        '<td class="col-ure"><span>' + (url ? linkHtml(url, "View profile", "UtahRealEstate.com agent profile", "listing-link") : '<span class="empty-cell">—</span>') + "</span></td>"
+      ];
+      return '<tr class="house realtor-row">' + cells.join("") + "</tr>";
+    }).join("");
+    var band = '<tr class="day"><th colspan="' + cols.length + '">Realtors <span class="day-count">' + rows.length + '<span class="sr-only"> realtors</span></span></th></tr>';
+    resultsEl.innerHTML = '<div class="table-wrap roster"><table><caption class="sr-only">Realtors for ' + escapeHtml(file.weekLabel || "") + '</caption><thead><tr>' + head + "</tr></thead><tbody>" + band + body + "</tbody></table></div>";
+  }
+
   function renderDays(file) {
     daysEl.replaceChildren();
     var dates = file ? fileDates(file) : [];
-    if (state.day !== "all" && dates.indexOf(state.day) === -1) state.day = "all";
+    if (state.day === REALTORS && !cameronScope(file)) state.day = "all";
+    if (state.day !== "all" && state.day !== REALTORS && dates.indexOf(state.day) === -1) state.day = "all";
     if (!dates.length) {
       daysEl.hidden = true;
       return;
@@ -470,10 +628,17 @@
       var date = dateObject(iso);
       button.type = "button";
       button.className = "chip";
-      button.dataset.day = iso;
-      button.textContent = counts[labels[index]] > 1 && date ? labels[index] + " " + date.getDate() : labels[index];
-      button.title = dateHeading(iso);
-      button.setAttribute("aria-pressed", state.day === iso ? "true" : "false");
+      if (cameronScope(file) && date && date.getDay() === 0) {
+        button.dataset.day = REALTORS;
+        button.textContent = "Realtors";
+        button.title = "Realtors";
+        button.setAttribute("aria-pressed", state.day === REALTORS ? "true" : "false");
+      } else {
+        button.dataset.day = iso;
+        button.textContent = counts[labels[index]] > 1 && date ? labels[index] + " " + date.getDate() : labels[index];
+        button.title = dateHeading(iso);
+        button.setAttribute("aria-pressed", state.day === iso ? "true" : "false");
+      }
       daysEl.append(button);
     });
   }
@@ -669,6 +834,10 @@
 
   function renderResults() {
     var file = activeFile();
+    if (file && realtorsActive(file)) {
+      renderRealtors(file);
+      return;
+    }
     if (!file) {
       countEl.replaceChildren();
       resultsEl.innerHTML = '<div class="empty"><h2>No open houses yet</h2><p>Use Replace to add a CSV. It will stay in the archive.</p></div>';
@@ -811,6 +980,7 @@
     var file = activeFile();
     renderOfficers(file);
     renderDays(file);
+    if (cameronScope(file)) loadRoster(file);
     clearButton.hidden = !state.query.trim();
     renderResults();
     renderArchive();
