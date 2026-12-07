@@ -594,7 +594,12 @@
         '<td class="col-relationship" data-label="Relationship"><span>' + (rel ? '<span class="pill ' + (/core/i.test(rel) ? "pill-core" : "pill-target") + '">' + highlight(escapeHtml(rel), state.query) + "</span>" : '<span class="empty-cell">—</span>') + "</span></td>",
         '<td class="col-vip" data-label="VIP"><span>' + (vip ? '<span class="pill ' + (vip.toLowerCase() === "yes" ? "pill-yes" : "pill-no") + '">' + escapeHtml(vip) + "</span>" : '<span class="empty-cell">—</span>') + "</span></td>",
         '<td class="col-oh"><span>' + escapeHtml(oh) + "</span></td>",
-        '<td class="col-ure"><span>' + (url ? linkHtml(url, "View profile", "UtahRealEstate.com agent profile", "listing-link") : '<span class="empty-cell">—</span>') + "</span></td>"
+        '<td class="col-ure"><span>' + (url ? linkHtml(url, "View profile", "UtahRealEstate.com agent profile", "listing-link") : '<span class="empty-cell">—</span>') + "</span></td>",
+        '<td class="col-compact"><span class="compact-line">' +
+          (name ? (url ? linkHtml(url, highlight(name, state.query), "UtahRealEstate.com agent profile", "compact-name") : '<span class="compact-name">' + highlight(name, state.query) + "</span>") : "") +
+          (digits ? '<a class="phone compact-phone" href="tel:' + escapeHtml(digits) + '">' + highlight(phone, state.query) + "</a>" : "") +
+          (email ? '<a class="compact-email" href="mailto:' + escapeHtml(email) + '">' + highlight(email, state.query) + "</a>" : "") +
+        "</span></td>"
       ];
       return '<tr class="house realtor-row">' + cells.join("") + "</tr>";
     }).join("");

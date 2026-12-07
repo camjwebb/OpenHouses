@@ -736,3 +736,37 @@ mark {
   .roster tr.realtor-row td.col-oh::before { content: "Open houses this week: "; color: #5b7a8c; font-size: 0.7rem; }
   .roster .pill { padding: 1px 6px; font-size: 0.7rem; }
 }
+
+/* Phone: one compact line per realtor (name -> profile, phone -> tel, email -> mailto) */
+.roster td.col-compact { display: none; }
+@media (max-width: 860px) {
+  .roster tr.realtor-row { display: block; padding: 7px 8px; }
+  .roster tr.realtor-row td { display: none; }
+  .roster tr.realtor-row td.col-compact { display: block; padding: 0; }
+  .roster .compact-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    white-space: normal;
+    overflow: visible;
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+  .roster .compact-line > a,
+  .roster .compact-line > span { display: inline; max-width: 100%; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+  .roster .compact-name { font-weight: 700; color: var(--navy); }
+  .roster a.compact-name { color: var(--blue-deep); text-decoration: none; }
+  .roster .compact-phone, .roster .compact-email { color: var(--blue-deep); text-decoration: none; }
+}
+@media (max-width: 860px) {
+  .roster .compact-line { flex-wrap: nowrap; gap: 0 9px; font-size: 0.78rem; }
+  .roster .compact-line > a,
+  .roster .compact-line > span { flex: 0 0 auto; white-space: nowrap; overflow-wrap: normal; }
+  .roster .compact-line > .compact-email {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
