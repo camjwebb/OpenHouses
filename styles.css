@@ -583,18 +583,18 @@ mark {
   }
 
   col.col-officer,
+  col.col-phone,
   col.col-address,
+  col.col-coagent,
   col.col-mls,
   col.col-class,
   col.col-vip,
   col.col-relationship { width: 0 !important; }
 
-  col.col-time { width: 22% !important; }
-  col.col-realtor { width: 13% !important; }
-  col.col-phone { width: 25% !important; }
-  col.col-price { width: 20% !important; }
-  col.col-city { width: 13% !important; }
-  col.col-coagent { width: 7% !important; }
+  col.col-time { width: 24% !important; }
+  col.col-realtor { width: 22% !important; }
+  col.col-price { width: 22% !important; }
+  col.col-city { width: 32% !important; }
 
   thead { display: table-header-group; }
 
@@ -618,8 +618,12 @@ mark {
 
   td.col-officer,
   th.col-officer,
+  td.col-phone,
+  th.col-phone,
   td.col-address,
   th.col-address,
+  td.col-coagent,
+  th.col-coagent,
   td.col-mls,
   th.col-mls,
   td.col-class,

@@ -655,7 +655,9 @@
     if (phoneLayout) {
       var hiddenOnPhone = {
         "Loan Officer": true,
+        Phone: true,
         Address: true,
+        "Co-Agent": true,
         MLS: true,
         Class: true,
         VIP: true,
