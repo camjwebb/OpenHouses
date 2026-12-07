@@ -362,6 +362,13 @@
     return date.getFullYear() + "-" + month + "-" + day;
   }
 
+  function mondayOf(date) {
+    var copy = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    var weekday = copy.getDay();
+    copy.setDate(copy.getDate() + (weekday === 0 ? -6 : 1 - weekday));
+    return copy;
+  }
+
   function fileDates(file) {
     var start = file && file.weekStart;
     var end = file && file.weekEnd;
@@ -374,12 +381,16 @@
       start = stamps[0];
       end = stamps[stamps.length - 1];
     }
+    var startDate = dateObject(start);
+    var endDate = dateObject(end);
+    if (!startDate || !endDate) return [];
+    var cursor = mondayOf(startDate);
+    var last = mondayOf(endDate);
+    last.setDate(last.getDate() + 6);
+    if (cursor > last) return [];
     var dates = [];
-    var cursor = dateObject(start);
-    var last = dateObject(end);
-    if (!cursor || !last || cursor > last) return dates;
     var guard = 0;
-    while (cursor <= last && guard < 21) {
+    while (cursor <= last && guard < 35) {
       dates.push(isoFromDate(cursor));
       cursor.setDate(cursor.getDate() + 1);
       guard += 1;
