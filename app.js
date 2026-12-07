@@ -1118,10 +1118,27 @@
     reader.readAsArrayBuffer(file);
   });
 
+  /* First visit opens on the Loan Officer "Cameron Webb" view; a ?lo= URL choice or a choice
+     saved earlier in this tab wins over that default. */
+  var DEFAULT_OFFICER = "Cameron Webb";
+  function urlOfficer() {
+    try {
+      var params = new URLSearchParams(window.location.search || "");
+      var value = params.get("lo");
+      if (value == null) value = params.get("officer");
+      value = value == null ? "" : String(value).trim();
+      return value || null;
+    } catch (error) {
+      return null;
+    }
+  }
   var savedUi = loadUi();
   state.query = savedUi.query || "";
   state.day = savedUi.day || "all";
-  state.officer = savedUi.officer || "all";
+  var fromUrl = urlOfficer();
+  if (fromUrl) state.officer = fromUrl;
+  else if (typeof savedUi.officer === "string" && savedUi.officer) state.officer = savedUi.officer;
+  else state.officer = DEFAULT_OFFICER;
   searchInput.value = state.query;
   state.archive = loadArchive();
   persistArchive();
