@@ -591,10 +591,10 @@ mark {
   col.col-vip,
   col.col-relationship { width: 0 !important; }
 
-  col.col-time { width: 24% !important; }
-  col.col-realtor { width: 22% !important; }
-  col.col-price { width: 22% !important; }
-  col.col-city { width: 32% !important; }
+  col.col-time { width: 20% !important; }
+  col.col-realtor { width: 38% !important; }
+  col.col-price { width: 21% !important; }
+  col.col-city { width: 21% !important; }
 
   thead { display: table-header-group; }
 
@@ -609,7 +609,7 @@ mark {
   td {
     display: table-cell;
     width: auto;
-    padding: 7px 3px;
+    padding: 6px 2px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
