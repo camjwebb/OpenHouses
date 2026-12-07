@@ -558,6 +558,27 @@
     return week ? base + " · " + week : base;
   }
 
+  function fileStamp(iso) {
+    var date = new Date(iso);
+    if (isNaN(date.getTime())) return "";
+    function pad(value) { return value < 10 ? "0" + value : String(value); }
+    return pad(date.getMonth() + 1) + "/" + pad(date.getDate()) + "/" + date.getFullYear() + " " + pad(date.getHours()) + ":" + pad(date.getMinutes());
+  }
+
+  function renderCount(shown, total, file) {
+    countEl.replaceChildren();
+    var main = document.createElement("span");
+    main.className = "count-main";
+    main.textContent = file ? countText(shown, total, file.weekLabel) : "";
+    countEl.append(main);
+    var stamp = file ? fileStamp(file.uploadedAt) : "";
+    if (!stamp) return;
+    var when = document.createElement("span");
+    when.className = "count-when";
+    when.textContent = stamp;
+    countEl.append(when);
+  }
+
   var textProbe = null;
 
   function textWidth(text, style) {
@@ -649,7 +670,7 @@
   function renderResults() {
     var file = activeFile();
     if (!file) {
-      countEl.textContent = "";
+      countEl.replaceChildren();
       resultsEl.innerHTML = '<div class="empty"><h2>No open houses yet</h2><p>Use Replace to add a CSV. It will stay in the archive.</p></div>';
       return;
     }
@@ -662,7 +683,7 @@
       if (a.row.Date > b.row.Date) return 1;
       return a.index - b.index;
     }).map(function (item) { return item.row; });
-    countEl.textContent = countText(rows.length, scoped.length, file.weekLabel);
+    renderCount(rows.length, scoped.length, file);
     document.title = (file.weekLabel || "Open houses") + " · Open Houses";
 
     if (!rows.length) {
@@ -794,6 +815,8 @@
     renderResults();
     renderArchive();
     persistUi();
+    var bar = document.querySelector(".bar");
+    if (bar) document.documentElement.style.setProperty("--bar-h", bar.offsetHeight + "px");
   }
 
   function openFile(id) {

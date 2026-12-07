@@ -262,11 +262,21 @@ select {
 }
 
 .count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
   margin: 0;
   color: #d7f1fb;
   font-size: 0.85rem;
   font-weight: 700;
+  line-height: 1.15;
   white-space: nowrap;
+}
+
+.count-when {
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .notice {
@@ -322,7 +332,7 @@ td {
 
 thead th {
   position: sticky;
-  top: 52px;
+  top: var(--bar-h, 52px);
   z-index: 1;
   background: var(--soft);
   color: var(--blue-deep);
