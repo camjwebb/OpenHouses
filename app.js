@@ -178,7 +178,18 @@
   function chipLabel(iso) {
     var date = dateObject(iso);
     if (!date) return iso || "Date";
-    return date.toLocaleDateString("en-US", { weekday: "short" }).slice(0, 3) + " " + date.getDate();
+    return date.toLocaleDateString("en-US", { weekday: "short" }).slice(0, 3);
+  }
+
+  function daysForChips(dates) {
+    var ordered = [];
+    var index;
+    for (index = 0; index < dates.length; index += 7) {
+      var week = dates.slice(index, index + 7);
+      if (week.length === 7) ordered.push(week[6]);
+      ordered = ordered.concat(week.slice(0, week.length === 7 ? 6 : week.length));
+    }
+    return ordered;
   }
 
   var SURNAME_PARTICLES = { van: 1, von: 1, de: 1, del: 1, da: 1, di: 1, st: 1, la: 1, le: 1, den: 1, der: 1 };
@@ -450,12 +461,17 @@
     all.textContent = "All days";
     all.setAttribute("aria-pressed", state.day === "all" ? "true" : "false");
     daysEl.append(all);
-    dates.forEach(function (iso) {
+    var shown = daysForChips(dates);
+    var labels = shown.map(chipLabel);
+    var counts = {};
+    labels.forEach(function (label) { counts[label] = (counts[label] || 0) + 1; });
+    shown.forEach(function (iso, index) {
       var button = document.createElement("button");
+      var date = dateObject(iso);
       button.type = "button";
       button.className = "chip";
       button.dataset.day = iso;
-      button.textContent = chipLabel(iso);
+      button.textContent = counts[labels[index]] > 1 && date ? labels[index] + " " + date.getDate() : labels[index];
       button.title = dateHeading(iso);
       button.setAttribute("aria-pressed", state.day === iso ? "true" : "false");
       daysEl.append(button);

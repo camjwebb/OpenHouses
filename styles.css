@@ -592,9 +592,9 @@ mark {
   col.col-relationship { width: 0 !important; }
 
   col.col-time { width: 20% !important; }
-  col.col-realtor { width: 38% !important; }
-  col.col-price { width: 21% !important; }
-  col.col-city { width: 21% !important; }
+  col.col-realtor { width: 28% !important; }
+  col.col-price { width: 20% !important; }
+  col.col-city { width: 32% !important; }
 
   thead { display: table-header-group; }
 
